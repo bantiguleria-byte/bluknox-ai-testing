@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
-import { ProfilePage } from '../pages/ProfilePage';
+import { LoginPage } from '../src/pages/LoginPage';
+import { ProfilePage } from '../src/pages/ProfilePage';
+import { TEST_USERS } from '../src/data/users';
 
 test.describe('Profile Module Negative Validation Suite', () => {
     let loginPage: LoginPage;
@@ -10,13 +11,13 @@ test.describe('Profile Module Negative Validation Suite', () => {
         loginPage = new LoginPage(page);
         profilePage = new ProfilePage(page);
 
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+        await loginPage.login(TEST_USERS.DEFAULT.email, TEST_USERS.DEFAULT.password);
         await profilePage.navigateToProfile();
     });
 
     test('TC-PROF-NEG-001: Change Password - New password and Confirm password mismatch', async () => {
         await profilePage.goToSection('Change Password');
-        await profilePage.updatePassword('Test@12345', 'NewPass123!', 'DifferentPass123!');
+        await profilePage.updatePassword(TEST_USERS.DEFAULT.password, 'NewPass123!', 'DifferentPass123!');
         await profilePage.verifyErrorMessage(/match/i);
     });
 
@@ -30,6 +31,6 @@ test.describe('Profile Module Negative Validation Suite', () => {
         await profilePage.goToSection('Change Password');
         await profilePage.updatePassword('WrongPassword123', 'NewPass123!', 'NewPass123!');
         // Should show notification or error message
-        await profilePage.verifyErrorMessage(/.*/); 
+        await profilePage.verifyErrorMessage(/incorrect|invalid|error|wrong|mismatch/i); 
     });
 });

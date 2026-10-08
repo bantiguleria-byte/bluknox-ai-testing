@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { FooterPage } from '../pages/FooterPage';
+import { FooterPage } from '../src/pages/FooterPage';
+import { CONSTANTS } from '../src/data/constants';
 
 test.describe('Products Footer Module Testing', () => {
     let footerPage: FooterPage;
@@ -14,7 +15,7 @@ test.describe('Products Footer Module Testing', () => {
             await footerPage.clickClassic();
             
             // Verify correct internal URL path
-            await expect(page).toHaveURL(/.*\/product\/ODQ=/, { timeout: 15000 });
+            await expect(page).toHaveURL(new RegExp(`.*\/product\/${CONSTANTS.PRODUCTS.CLASSIC_ID}`), { timeout: 15000 });
             
             // Verify unique page content is visible
             await expect(page.getByText('Store up to 5 GB of encrypted data').first()).toBeVisible({ timeout: 10000 });
@@ -26,7 +27,7 @@ test.describe('Products Footer Module Testing', () => {
             await footerPage.clickHealthcare();
             
             // Verify correct internal URL path
-            await expect(page).toHaveURL(/.*\/product\/ODU=/, { timeout: 15000 });
+            await expect(page).toHaveURL(new RegExp(`.*\/product\/${CONSTANTS.PRODUCTS.STANDARD_ID}`), { timeout: 15000 });
             
             // Verify unique page content is visible
             await expect(page.getByText('physicians and other healthcare workers').first()).toBeVisible({ timeout: 10000 });
@@ -38,7 +39,7 @@ test.describe('Products Footer Module Testing', () => {
             await footerPage.clickEnterprise();
             
             // Verify correct internal URL path
-            await expect(page).toHaveURL(/.*\/product\/ODY=/, { timeout: 15000 });
+            await expect(page).toHaveURL(new RegExp(`.*\/product\/${CONSTANTS.PRODUCTS.PREMIUM_ID}`), { timeout: 15000 });
             
             // Verify unique page content is visible
             await expect(page.getByText('explore enterprise-grade deployment').first()).toBeVisible({ timeout: 10000 });
@@ -50,7 +51,7 @@ test.describe('Products Footer Module Testing', () => {
             await footerPage.clickAPI();
             
             // Verify correct internal URL path
-            await expect(page).toHaveURL(/.*\/product\/ODc=/, { timeout: 15000 });
+            await expect(page).toHaveURL(new RegExp(`.*\/product\/${CONSTANTS.PRODUCTS.ENTERPRISE_ID}`), { timeout: 15000 });
             
             // Verify unique page content is visible
             await expect(page.getByText('integrate BluKnox API Vault capabilities').first()).toBeVisible({ timeout: 10000 });
@@ -62,7 +63,7 @@ test.describe('Products Footer Module Testing', () => {
             await footerPage.clickGroupShare();
             
             // Verify correct internal URL path
-            await expect(page).toHaveURL(/.*\/product\/ODg=/, { timeout: 15000 });
+            await expect(page).toHaveURL(new RegExp(`.*\/product\/${CONSTANTS.PRODUCTS.CUSTOM_ID}`), { timeout: 15000 });
             
             // Verify unique page content is visible
             await expect(page.getByText('learn how GroupShare enables secure collaboration').first()).toBeVisible({ timeout: 10000 });
@@ -74,7 +75,7 @@ test.describe('Products Footer Module Testing', () => {
         test('TC-PROD-NEG-001: Verify product page behavior with invalid/corrupted product ID', async ({ page }) => {
             // Directly navigate to invalid product ID URL
             await page.goto('/product/INVALID_PRODUCT_ID', { waitUntil: 'load' });
-            await page.waitForTimeout(3000);
+            await page.waitForLoadState('domcontentloaded');
             
             // Verify page handled it gracefully (e.g. redirected or stayed on path without crashing)
             // Expect that no stack trace or raw crash screen is shown
@@ -87,7 +88,7 @@ test.describe('Products Footer Module Testing', () => {
 
         test('TC-PROD-NEG-002: Verify Products links visibility on extremely small viewports (Mobile UI check)', async ({ page }) => {
             // Set viewport to mobile size (iPhone SE)
-            await page.setViewportSize({ width: 375, height: 667 });
+            await page.setViewportSize(CONSTANTS.VIEWPORTS.MOBILE);
             
             await footerPage.navigateAndScrollToFooter();
             
@@ -98,7 +99,7 @@ test.describe('Products Footer Module Testing', () => {
             // Playwright's click performs visibility and actionability checks natively
             await footerPage.clickClassic();
             
-            await expect(page).toHaveURL(/.*\/product\/ODQ=/, { timeout: 15000 });
+            await expect(page).toHaveURL(new RegExp(`.*\/product\/${CONSTANTS.PRODUCTS.CLASSIC_ID}`), { timeout: 15000 });
         });
     });
 });

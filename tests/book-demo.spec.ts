@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { BookDemoPage } from '../pages/BookDemoPage';
+import { BookDemoPage } from '../src/pages/BookDemoPage';
+import { TEST_USERS } from '../src/data/users';
+import { CONSTANTS } from '../src/data/constants';
 
 test.describe('Book a Demo (Contact Us) Module Testing', () => {
     let bookDemoPage: BookDemoPage;
@@ -19,11 +21,11 @@ test.describe('Book a Demo (Contact Us) Module Testing', () => {
         });
 
         test('TC-BD-002: Successfully Fill and Submit Demo Request Form', async ({ page }) => {
-            await bookDemoPage.navigateTo('/contact-us', 'load');
+            await bookDemoPage.goToContactUs();
             
             // Generate dynamic test values to prevent duplicate data issues
             const testName = `QA Automation Test ${Date.now()}`;
-            const testPhone = '7025550199';
+            const testPhone = TEST_USERS.DEFAULT.phone;
             const testEmail = `qa-test-${Date.now()}@example.com`;
             const testMessage = 'Hello, this is an automated regression test for the Book a Demo module. Please handle as mock request.';
 
@@ -37,12 +39,11 @@ test.describe('Book a Demo (Contact Us) Module Testing', () => {
             await bookDemoPage.submitForm();
 
             // Wait for standard Ant Design success notification or response container
-            // Since contact forms in staging are verified via API or inline status elements,
-            // we will assert on any general success indicators or wait for stability
-            const successSelector = page.getByText(/success|submitted|received|thank you/i).first();
-            await successSelector.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {
-                console.log("Staging success element not immediately matched, asserting no error message remains visible");
-            });
+            const successSelector = page.getByText(/success|submitted|received|thank you|request received/i)
+                .or(page.locator('.ant-notification-notice-success'))
+                .or(page.locator('.ant-message-success'))
+                .first();
+            await expect(successSelector).toBeVisible({ timeout: 15000 });
 
             // Confirm all validation errors are hidden
             await expect(page.locator('.ant-form-item-explain-error')).not.toBeVisible();
@@ -51,7 +52,7 @@ test.describe('Book a Demo (Contact Us) Module Testing', () => {
 
     test.describe('Negative Test Cases', () => {
         test('TC-BD-NEG-001: Trigger Field Validation Errors on Empty Submit', async ({ page }) => {
-            await bookDemoPage.navigateTo('/contact-us', 'load');
+            await bookDemoPage.goToContactUs();
             
             // Click submit while all fields are completely blank
             await bookDemoPage.submitForm();
@@ -69,44 +70,39 @@ test.describe('Book a Demo (Contact Us) Module Testing', () => {
         });
 
         test('TC-BD-NEG-002: Test Character Restriction in Phone Field', async ({ page }) => {
-            await bookDemoPage.navigateTo('/contact-us', 'load');
+            await bookDemoPage.goToContactUs();
             
             // Attempt to type non-numeric character string
             await bookDemoPage.phoneInput.waitFor({ state: 'visible', timeout: 5000 });
             await bookDemoPage.phoneInput.fill('abcde!@#');
             
-            // Allow input mask to process
-            await page.waitForTimeout(500);
-
             // Assert that non-numeric characters are rejected (only keeping default numeric parts/flags or empty)
-            const phoneVal = await bookDemoPage.phoneInput.inputValue();
-            expect(phoneVal).not.toContain('abcde');
-            expect(phoneVal).not.toContain('!@#');
+            await expect(bookDemoPage.phoneInput).not.toHaveValue(/abcde|!@#/);
         });
 
         test('TC-BD-NEG-003: Test Invalid Email Format Acceptability', async ({ page }) => {
-            await bookDemoPage.navigateTo('/contact-us', 'load');
+            await bookDemoPage.goToContactUs();
             
             // Fill invalid email along with valid entries for other fields
             await bookDemoPage.fillForm({
                 name: 'Invalid Email QA Tester',
-                phone: '7025550299',
+                phone: TEST_USERS.DEFAULT.phone,
                 email: 'invalid-email-syntax',
                 message: 'Verifying lax frontend validation check on email structure.'
             });
 
             await bookDemoPage.submitForm();
 
-            // Verify that the email input is accepted without showing a 'Please enter a valid email' warning on the client side
+            // Verify that the email input is accepted without showing an error on the client side
             const emailError = await bookDemoPage.getErrorMessage('email');
-            expect(emailError).not.toBe('Please enter a valid email');
+            expect(emailError).toBe('');
         });
 
         test('TC-BD-NEG-004: Verify Form Layout on Small Mobile Screens', async ({ page }) => {
             // Simulate small viewport matching iPhone SE layout
-            await page.setViewportSize({ width: 375, height: 667 });
+            await page.setViewportSize(CONSTANTS.VIEWPORTS.MOBILE);
             
-            await bookDemoPage.navigateTo('/contact-us', 'load');
+            await bookDemoPage.goToContactUs();
 
             // Assert all vital interaction fields and buttons scale nicely and are visible
             await expect(bookDemoPage.nameInput).toBeVisible();

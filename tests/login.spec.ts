@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
+import { LoginPage } from '../src/pages/LoginPage';
+import { TEST_USERS } from '../src/data/users';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -12,19 +13,19 @@ test.describe('Login Module Regression Suite', () => {
     });
 
     test('TC-LOGIN-001: Successful login with valid credentials', async () => {
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
-        expect(await loginPage.isLoggedIn()).toBe(true);
+        await loginPage.login(TEST_USERS.DEFAULT.email, TEST_USERS.DEFAULT.password);
+        expect(await loginPage.isLoggedIn(), 'Expected user to be successfully logged in after entering valid credentials').toBe(true);
     });
 
     test('TC-LOGIN-002: Login with empty fields', async () => {
-        await loginPage.click(loginPage['loginButton']); // Accessing private for quick validation test
+        await loginPage.submitForm();
         expect(await loginPage.getValidationError(0)).toContain('Please input your email!');
         expect(await loginPage.getValidationError(1)).toContain('Please input your password!');
     });
 
     test('TC-LOGIN-004: Login with invalid email format', async () => {
-        await loginPage.type(loginPage['usernameInput'], 'invalidemail');
-        await loginPage.click(loginPage['loginButton']);
+        await loginPage.typeUsername('invalidemail');
+        await loginPage.submitForm();
         expect(await loginPage.getValidationError(0)).toContain('Please enter a valid email!');
     });
 

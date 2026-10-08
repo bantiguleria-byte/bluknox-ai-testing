@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { UploadPage } from '../pages/UploadPage';
+import { UploadPage } from '../src/pages/UploadPage';
 import path from 'path';
+
+const SAMPLE_DOC = 'sample.pdf';
 
 test.describe('Upload Module Tests', () => {
     // Tests must run in order: upload first, then verify, download, share, and delete last
@@ -13,11 +15,11 @@ test.describe('Upload Module Tests', () => {
     });
 
     test('TC-UP-001: Verify Document Upload Functionality', async ({ page }) => {
-        const filePath = path.join(__dirname, '../test-assets/sample.pdf');
+        const filePath = path.join(__dirname, 'fixtures', SAMPLE_DOC);
         await uploadPage.uploadFile(filePath);
 
         // Use cell role to target only the table cell, avoiding toast notifications
-        await expect(page.getByRole('cell', { name: 'sample.pdf' })).toBeVisible({ timeout: 60000 });
+        await expect(page.getByRole('cell', { name: SAMPLE_DOC })).toBeVisible({ timeout: 60000 });
     });
 
     test('TC-UP-002: Verify Document Table Columns', async ({ page }) => {
@@ -26,18 +28,16 @@ test.describe('Upload Module Tests', () => {
     });
 
     test('TC-UP-003: Verify Document Download', async ({ page }) => {
-        const download = await uploadPage.downloadDocument('sample.pdf');
-        expect(download.suggestedFilename()).toBe('sample.pdf');
+        const download = await uploadPage.downloadDocument(SAMPLE_DOC);
+        expect(download.suggestedFilename()).toBe(SAMPLE_DOC);
     });
 
     test('TC-UP-004: Verify Document Sharing', async ({ page }) => {
-        const fileName = 'sample.pdf';
-
         // Ensure document is visible before sharing
-        const row = await uploadPage.getDocumentRow(fileName);
+        const row = await uploadPage.getDocumentRow(SAMPLE_DOC);
         await expect(row).toBeVisible({ timeout: 30000 });
 
-        await uploadPage.shareDocument(fileName);
+        await uploadPage.shareDocument(SAMPLE_DOC);
 
         // Verify share dialog/modal appears
         await expect(page.getByRole('dialog')).toBeVisible();
@@ -48,9 +48,9 @@ test.describe('Upload Module Tests', () => {
     });
 
     test('TC-UP-005: Verify Document Deletion', async ({ page }) => {
-        await uploadPage.deleteDocument('sample.pdf');
+        await uploadPage.deleteDocument(SAMPLE_DOC);
         // Ensure the row is gone
-        await expect(page.getByRole('cell', { name: 'sample.pdf' })).not.toBeVisible({ timeout: 20000 });
+        await expect(page.getByRole('cell', { name: SAMPLE_DOC })).not.toBeVisible({ timeout: 20000 });
     });
 
 });

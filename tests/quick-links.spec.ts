@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { FooterPage } from '../pages/FooterPage';
+import { FooterPage } from '../src/pages/FooterPage';
+import { CONSTANTS } from '../src/data/constants';
 
 test.describe('Quick Links Module Testing', () => {
     let footerPage: FooterPage;
@@ -18,21 +19,21 @@ test.describe('Quick Links Module Testing', () => {
             await footerPage.clickCHPLListing();
             
             // Verify redirection to CHPL
-            await expect(page).toHaveURL(/.*chpl\.healthit\.gov.*/, { timeout: 15000 });
+            await expect(page).toHaveURL(CONSTANTS.URL_PATTERNS.CHPL, { timeout: 15000 });
         });
 
         test('TC-QL-002: Verify navigation to ONC Health IT Certification Mandatory Disclosures', async ({ page }) => {
             await footerPage.navigateAndScrollToFooter();
             await footerPage.clickMandatoryDisclosures();
             
-            await expect(page).toHaveURL(/.*intellixs\.com.*Mandatory%20Disclosures\.html.*/, { timeout: 15000 });
+            await expect(page).toHaveURL(CONSTANTS.URL_PATTERNS.INTELLIXS_DISCLOSURES, { timeout: 15000 });
         });
 
         test('TC-QL-003: Verify navigation to Patient Data Export Format', async ({ page }) => {
             await footerPage.navigateAndScrollToFooter();
             await footerPage.clickExportFormat();
             
-            await expect(page).toHaveURL(/.*intellixs\.com.*Patient%20Data%20Export%20Format\.html.*/, { timeout: 15000 });
+            await expect(page).toHaveURL(CONSTANTS.URL_PATTERNS.INTELLIXS_EXPORT, { timeout: 15000 });
         });
     });
 
@@ -41,7 +42,7 @@ test.describe('Quick Links Module Testing', () => {
             await footerPage.navigateAndScrollToFooter();
             
             // Intercept and mock 500 error for CHPL
-            await page.route('**/*chpl.healthit.gov*/**', route => {
+            await page.route(CONSTANTS.URL_PATTERNS.CHPL, route => {
                 route.fulfill({
                     status: 500,
                     contentType: 'text/html',
@@ -52,13 +53,13 @@ test.describe('Quick Links Module Testing', () => {
             await footerPage.clickCHPLListing();
             
             // Verify that we are navigated there and the mock 500 is served without crashing the main context
-            await expect(page).toHaveURL(/.*chpl\.healthit\.gov.*/, { timeout: 15000 });
+            await expect(page).toHaveURL(CONSTANTS.URL_PATTERNS.CHPL, { timeout: 15000 });
             await expect(page.locator('h1')).toHaveText('500 Internal Server Error');
         });
 
         test('TC-QL-NEG-002: Verify Quick Links visibility on extremely small viewports (Mobile UI check)', async ({ page }) => {
             // Set viewport to mobile size (e.g., iPhone SE)
-            await page.setViewportSize({ width: 375, height: 667 });
+            await page.setViewportSize(CONSTANTS.VIEWPORTS.MOBILE);
             
             await footerPage.navigateAndScrollToFooter();
             
@@ -70,7 +71,7 @@ test.describe('Quick Links Module Testing', () => {
             // Perform a robust click to ensure no overlapping elements are blocking it in mobile view
             await footerPage.clickCHPLListing();
             
-            await expect(page).toHaveURL(/.*chpl\.healthit\.gov.*/, { timeout: 15000 });
+            await expect(page).toHaveURL(CONSTANTS.URL_PATTERNS.CHPL, { timeout: 15000 });
         });
     });
 });

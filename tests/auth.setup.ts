@@ -1,8 +1,10 @@
 import { test as setup, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
-import { ExecutionManager } from '../framework/core/ExecutionManager';
+import { LoginPage } from '../src/pages/LoginPage';
+import { ExecutionManager } from '../src/utils/ExecutionManager';
+import { TEST_USERS } from '../src/data/users';
+import { CONSTANTS } from '../src/data/constants';
 
-const authFile = 'utils/storageState.json';
+const authFile = CONSTANTS.PATHS.STORAGE_STATE;
 
 setup('authenticate', async ({ page }) => {
   const loginPage = new LoginPage(page);
@@ -11,7 +13,7 @@ setup('authenticate', async ({ page }) => {
   await ExecutionManager.runWithTimeout(
     (async () => {
       // Navigate and login
-      await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+      await loginPage.login(TEST_USERS.DEFAULT.email, TEST_USERS.DEFAULT.password);
       
       // Wait for navigation away from login page
       await expect(page).not.toHaveURL(/.*\/login/, { timeout: 30000 });

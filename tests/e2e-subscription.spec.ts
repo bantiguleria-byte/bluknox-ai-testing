@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
-import { SubscriptionPage } from '../pages/SubscriptionPage';
-import { CheckoutPage } from '../pages/CheckoutPage';
+import { LoginPage } from '../src/pages/LoginPage';
+import { SubscriptionPage } from '../src/pages/SubscriptionPage';
+import { CheckoutPage } from '../src/pages/CheckoutPage';
+import { TEST_USERS } from '../src/data/users';
+import { CONSTANTS } from '../src/data/constants';
 
 test.describe('Extended E2E Subscription Flow', () => {
     let loginPage: LoginPage;
@@ -10,7 +12,7 @@ test.describe('Extended E2E Subscription Flow', () => {
 
     test.beforeEach(async ({ page }) => {
         // Step 1: Configure Viewport
-        await page.setViewportSize({ width: 1981, height: 558 });
+        await page.setViewportSize(CONSTANTS.VIEWPORTS.WIDE);
         
         loginPage = new LoginPage(page);
         subscriptionPage = new SubscriptionPage(page);
@@ -18,14 +20,14 @@ test.describe('Extended E2E Subscription Flow', () => {
     });
 
     test('Full End-to-End Subscription Lifecycle', async ({ page }) => {
-        test.setTimeout(180000);
+        test.setTimeout(CONSTANTS.TIMEOUTS.EXTENDED);
         // Step 2 & 3: Launch and Validate Landing
-        await page.goto('https://staging.bluknox.com/');
+        await page.goto('/');
         await expect(page).toHaveTitle(/bluknox/i);
         
         // Phase 2: Login Flow
         if (await page.locator('input[type="email"]').isVisible({ timeout: 5000 })) {
-            await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+            await loginPage.login(TEST_USERS.DEFAULT.email, TEST_USERS.DEFAULT.password);
         }
         
         // Assert Login Success
@@ -38,7 +40,7 @@ test.describe('Extended E2E Subscription Flow', () => {
         await subscriptionPage.validatePlansUI();
 
         // Phase 5: Interaction (Checkout Flow)
-        await subscriptionPage.selectPlan('Personal Plan');
+        await subscriptionPage.selectPlan(CONSTANTS.PLANS.PERSONAL);
         
         // Wait for Order Summary drawer
         await expect(page.getByText('Order Summary')).toBeVisible({ timeout: 15000 });
@@ -46,14 +48,14 @@ test.describe('Extended E2E Subscription Flow', () => {
         await subscriptionPage.proceedToCheckout();
 
         // Stripe Payment Page
-        await page.waitForURL(/.*checkout.stripe.com.*/, { timeout: 60000 });
+        await page.waitForURL(CONSTANTS.URL_PATTERNS.STRIPE_CHECKOUT, { timeout: 60000 });
         
         // Complete payment through the Stripe POM
         await checkoutPage.completePayment();
 
         // Phase 6: Redirection and Cleanup
-        await page.waitForURL(/.*(orders|order-history).*/, { timeout: 90000 });
-        await expect(page).toHaveURL(/.*(orders|order-history).*/);
+        await page.waitForURL(CONSTANTS.URL_PATTERNS.ORDER_HISTORY, { timeout: 90000 });
+        await expect(page).toHaveURL(CONSTANTS.URL_PATTERNS.ORDER_HISTORY);
         
         // Close drawer/modal if present
         const closeButton = page.locator('.ant-drawer-close').or(page.getByRole('button', { name: /Close|Cancel/i })).first();
@@ -68,7 +70,8 @@ test.describe('Extended E2E Subscription Flow', () => {
                 page.waitForEvent('download'),
                 downloadButton.click(),
             ]);
-            console.log('Downloaded file:', download.suggestedFilename());
+            expect(download.suggestedFilename()).toBeTruthy();
+            expect(download.suggestedFilename()).toMatch(/\.(pdf|csv|zip|xlsx|txt)$/i);
         }
 
         // Phase 6: Logout

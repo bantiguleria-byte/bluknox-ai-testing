@@ -1,19 +1,26 @@
 import { defineConfig, devices } from '@playwright/test';
+import { ENV_CONFIG } from './config/environment';
+import { CONSTANTS } from './src/data/constants';
 
 export default defineConfig({
   testDir: './tests',
-  timeout: 90000,
+  testIgnore: ['**/scratch/**', '**/scratch-inspect*', '**/explore*'],
+  timeout: ENV_CONFIG.defaultTimeout,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 1,
-  workers: 1,
-  reporter: 'html',
+  workers: ENV_CONFIG.workers,
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['json', { outputFile: 'test-results/test-results.json' }],
+  ],
   use: {
-    baseURL: 'https://staging.bluknox.com',
+    baseURL: ENV_CONFIG.baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    navigationTimeout: 60000,
-    actionTimeout: 40000,
+    navigationTimeout: ENV_CONFIG.navigationTimeout,
+    actionTimeout: ENV_CONFIG.actionTimeout,
   },
   projects: [
     {
@@ -22,9 +29,10 @@ export default defineConfig({
     },
     {
       name: 'chromium',
+      dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
-        storageState: 'utils/storageState.json',
+        storageState: CONSTANTS.PATHS.STORAGE_STATE,
       },
     },
   ],

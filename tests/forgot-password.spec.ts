@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
+import { ForgotPasswordPage } from '../src/pages/ForgotPasswordPage';
+import { TEST_USERS } from '../src/data/users';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -12,13 +13,13 @@ test.describe('Forgot Password Module Regression Suite', () => {
     });
 
     test('TC-FP-001: Request OTP with valid registered email', async () => {
-        await forgotPasswordPage.requestOTP('banti.guleria@idsil.com');
+        await forgotPasswordPage.requestOTP(TEST_USERS.DEFAULT.email);
         // Success state should show OTP fields
         expect(await forgotPasswordPage.isOtpSectionVisible()).toBe(true);
     });
 
     test('TC-FP-002: Submit with empty email', async () => {
-        await forgotPasswordPage.click(forgotPasswordPage['sendOtpButton']);
+        await forgotPasswordPage.submitForm();
         expect(await forgotPasswordPage.getValidationError()).toContain('Please input your email!');
     });
 
@@ -28,7 +29,7 @@ test.describe('Forgot Password Module Regression Suite', () => {
     });
 
     test('TC-FP-006: Back to Login link works', async () => {
-        await forgotPasswordPage.click(forgotPasswordPage['backToLoginLink']);
+        await forgotPasswordPage.clickBackToLogin();
         await expect(forgotPasswordPage.page).toHaveURL(/.*login.*/);
     });
 });

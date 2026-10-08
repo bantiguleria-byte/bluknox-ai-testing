@@ -1,13 +1,15 @@
 import { chromium } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
+import { ENV_CONFIG } from '../config/environment';
+import { CONSTANTS } from '../src/data/constants';
 
 (async () => {
   console.log('Launching browser...');
   const browser = await chromium.launch({ headless: true });
   
   // Use existing storage state if available
-  const storageStatePath = path.join(process.cwd(), 'utils', 'storageState.json');
+  const storageStatePath = path.join(process.cwd(), CONSTANTS.PATHS.STORAGE_STATE);
   const context = await browser.newContext({
     storageState: fs.existsSync(storageStatePath) ? storageStatePath : undefined,
     viewport: { width: 1280, height: 720 },
@@ -35,7 +37,7 @@ import * as path from 'path';
   });
 
   console.log('Navigating to staging environment...');
-  await page.goto('https://staging.bluknox.com');
+  await page.goto(ENV_CONFIG.baseURL || 'https://staging.bluknox.com');
   await page.waitForLoadState('networkidle');
 
   console.log('Scrolling to footer Quick Links...');
@@ -52,7 +54,7 @@ import * as path from 'path';
     console.log(`\nExploring: ${link.name}`);
     
     // We navigate to base and scroll again for each link to reset state
-    await page.goto('https://staging.bluknox.com');
+    await page.goto(ENV_CONFIG.baseURL || 'https://staging.bluknox.com');
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     

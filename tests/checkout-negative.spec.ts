@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
-import { SubscriptionPage } from '../pages/SubscriptionPage';
-import { CheckoutPage } from '../pages/CheckoutPage';
+import { LoginPage } from '../src/pages/LoginPage';
+import { SubscriptionPage } from '../src/pages/SubscriptionPage';
+import { CheckoutPage } from '../src/pages/CheckoutPage';
+import { TEST_USERS } from '../src/data/users';
+import { PAYMENT_CARDS } from '../src/data/paymentCards';
+import { CONSTANTS } from '../src/data/constants';
 
 test.describe('Stripe Checkout Negative Testing', () => {
     let loginPage: LoginPage;
@@ -13,20 +16,20 @@ test.describe('Stripe Checkout Negative Testing', () => {
         subscriptionPage = new SubscriptionPage(page);
         checkoutPage = new CheckoutPage(page);
         
-        test.setTimeout(180000);
+        test.setTimeout(CONSTANTS.TIMEOUTS.EXTENDED);
         
         // Initial setup: Login and go to subscription plans
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+        await loginPage.login(TEST_USERS.DEFAULT.email, TEST_USERS.DEFAULT.password);
         await subscriptionPage.goTo();
     });
 
     test('TC-NEG-CHK-001: Verify error for invalid card number', async ({ page }) => {
-        await subscriptionPage.selectPlan('Personal Plan');
+        await subscriptionPage.selectPlan(CONSTANTS.PLANS.PERSONAL);
         await subscriptionPage.proceedToCheckout();
         
         // Use an invalid card number that triggers immediate Stripe validation
-        await checkoutPage.fillCardDetails('4242 4242 4242 4241', '12/26', '123');
-        await checkoutPage.setCardholderName('Banti Guleria');
+        await checkoutPage.fillCardDetails(PAYMENT_CARDS.INVALID_NUMBER.cardNumber, PAYMENT_CARDS.INVALID_NUMBER.expiry, PAYMENT_CARDS.INVALID_NUMBER.cvc);
+        await checkoutPage.setCardholderName(TEST_USERS.DEFAULT.fullName);
         
         // Click Subscribe to trigger validation
         await page.getByRole('button', { name: /Subscribe|Pay/i }).click();
@@ -36,12 +39,12 @@ test.describe('Stripe Checkout Negative Testing', () => {
     });
 
     test('TC-NEG-CHK-002: Verify error for expired card date', async ({ page }) => {
-        await subscriptionPage.selectPlan('Personal Plan');
+        await subscriptionPage.selectPlan(CONSTANTS.PLANS.PERSONAL);
         await subscriptionPage.proceedToCheckout();
         
         // Use a valid card number but an expired date
-        await checkoutPage.fillCardDetails('4242 4242 4242 4242', '01/20', '123');
-        await checkoutPage.setCardholderName('Banti Guleria');
+        await checkoutPage.fillCardDetails(PAYMENT_CARDS.EXPIRED.cardNumber, PAYMENT_CARDS.EXPIRED.expiry, PAYMENT_CARDS.EXPIRED.cvc);
+        await checkoutPage.setCardholderName(TEST_USERS.DEFAULT.fullName);
         
         // Click Subscribe to trigger validation
         await page.getByRole('button', { name: /Subscribe|Pay/i }).click();
@@ -51,17 +54,17 @@ test.describe('Stripe Checkout Negative Testing', () => {
     });
 
     test('TC-NEG-CHK-003: Verify error for incorrect CVC', async ({ page }) => {
-        await subscriptionPage.selectPlan('Personal Plan');
+        await subscriptionPage.selectPlan(CONSTANTS.PLANS.PERSONAL);
         await subscriptionPage.proceedToCheckout();
         
-        // Use a valid card number and date but invalid CVC (though Stripe might only validate this on server side)
-        // For immediate UI validation, we'll use an incomplete CVC
-        await checkoutPage.fillCardDetails('4242 4242 4242 4242', '12/26', '1');
-        await checkoutPage.setCardholderName('Banti Guleria');
+        // Use a valid card number and date but invalid CVC
+        await checkoutPage.fillCardDetails(PAYMENT_CARDS.INCORRECT_CVC.cardNumber, PAYMENT_CARDS.INCORRECT_CVC.expiry, PAYMENT_CARDS.INCORRECT_CVC.cvc);
+        await checkoutPage.setCardholderName(TEST_USERS.DEFAULT.fullName);
         
         await page.getByRole('button', { name: /Subscribe|Pay/i }).click();
         
         const error = await checkoutPage.getStripeErrorMessage();
         expect(error).toBeTruthy();
+        expect(error.toLowerCase()).toMatch(/security code|cvc|cvv/i);
     });
 });

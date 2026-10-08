@@ -4,7 +4,14 @@ playwright-report/
 blob-report/
 playwright/.cache/
 utils/storageState.json
+src/utils/storageState.json
 .env
+.env.*
+config/.env.*
 *.log
 scratch/
 extracted/
+auth/
+test-results.json
+test_*.txt
+test-report.txt
