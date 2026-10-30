@@ -1,10 +1,27 @@
+# Dependencies
 node_modules/
+
+# Test Execution Results & Reports
 test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
-utils/storageState.json
-.env
 *.log
+
+# Authentication & Session Storage State
+utils/storageState.json
+*storageState*.json
+
+# Environment Configurations & Secrets
+.env
+.env.*
+!.env.example
+
+# Scratch & Technical Exploration Files
 scratch/
+
+# Extracted Exploration Assets (DOM, Screenshots, API Logs)
 extracted/
+
+# MCP Server Configurations
+*mcp_config.json

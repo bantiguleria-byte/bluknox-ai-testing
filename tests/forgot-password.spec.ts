@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
+import { getRequiredEnv } from '../utils/env';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -12,7 +13,8 @@ test.describe('Forgot Password Module Regression Suite', () => {
     });
 
     test('TC-FP-001: Request OTP with valid registered email', async () => {
-        await forgotPasswordPage.requestOTP('banti.guleria@idsil.com');
+        const email = getRequiredEnv('TEST_USER_EMAIL');
+        await forgotPasswordPage.requestOTP(email);
         // Success state should show OTP fields
         expect(await forgotPasswordPage.isOtpSectionVisible()).toBe(true);
     });

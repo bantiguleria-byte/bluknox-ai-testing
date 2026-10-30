@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { SubscriptionPage } from '../pages/SubscriptionPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
+import { getRequiredEnv } from '../utils/env';
 
 test.describe('Extended E2E Subscription Flow', () => {
     let loginPage: LoginPage;
@@ -23,9 +24,11 @@ test.describe('Extended E2E Subscription Flow', () => {
         await page.goto('https://staging.bluknox.com/');
         await expect(page).toHaveTitle(/bluknox/i);
         
-        // Phase 2: Login Flow
+        // Phase 2: Login Flow if not already authenticated
         if (await page.locator('input[type="email"]').isVisible({ timeout: 5000 })) {
-            await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+            const email = getRequiredEnv('TEST_USER_EMAIL');
+            const password = getRequiredEnv('TEST_USER_PASSWORD');
+            await loginPage.login(email, password);
         }
         
         // Assert Login Success

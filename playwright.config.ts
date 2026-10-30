@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { loadEnv, getOptionalEnv } from './utils/env';
+
+loadEnv();
 
 export default defineConfig({
   testDir: './tests',
@@ -9,7 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'html',
   use: {
-    baseURL: 'https://staging.bluknox.com',
+    baseURL: getOptionalEnv('BASE_URL', 'https://staging.bluknox.com'),
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     navigationTimeout: 60000,

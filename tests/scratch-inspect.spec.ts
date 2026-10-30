@@ -1,11 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
+import { getRequiredEnv } from '../utils/env';
 
 test('Technical Audit: Profile Module DOM and Validation', async ({ page }) => {
     const loginPage = new LoginPage(page);
     
     console.log('Logging in...');
-    await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+    const email = getRequiredEnv('TEST_USER_EMAIL');
+    const password = getRequiredEnv('TEST_USER_PASSWORD');
+    await loginPage.login(email, password);
     
     console.log('Navigating to Profile...');
     await page.locator('.ant-dropdown-trigger').first().hover();

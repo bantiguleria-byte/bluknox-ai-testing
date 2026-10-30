@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { ProfilePage } from '../pages/ProfilePage';
+import { getRequiredEnv } from '../utils/env';
 
 test.describe('Profile Module Regression Suite', () => {
     let loginPage: LoginPage;
@@ -12,8 +13,10 @@ test.describe('Profile Module Regression Suite', () => {
         
         test.setTimeout(120000);
         
-        // Encapsulated Login and Navigation
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+        // Encapsulated Login and Navigation with validated environment variables
+        const email = getRequiredEnv('TEST_USER_EMAIL');
+        const password = getRequiredEnv('TEST_USER_PASSWORD');
+        await loginPage.login(email, password);
         await profilePage.navigateToProfile();
     });
 
@@ -22,7 +25,8 @@ test.describe('Profile Module Regression Suite', () => {
         const details = await profilePage.getProfileDetails();
         expect(details.firstName).toBe('Banti');
         expect(details.lastName).toBe('Guleria');
-        expect(details.email).toBe('banti.guleria@idsil.com');
+        const expectedEmail = getRequiredEnv('TEST_USER_EMAIL');
+        expect(details.email).toBe(expectedEmail);
     });
 
     test('TC-PROF-002: Verify Order History section displays records', async () => {

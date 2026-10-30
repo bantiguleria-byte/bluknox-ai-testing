@@ -69,7 +69,7 @@
 ## TC-SIGNUP-007: Already Registered Email
 - **Priority:** Medium | **Type:** Negative
 - **Steps:**
-  1. Enter an email that is already registered (e.g., `banti.guleria@idsil.com`).
+  1. Enter an email that is already registered (e.g., `<TEST_USER_EMAIL>`).
   2. Fill other fields and submit.
 - **Expected Result:** Error notification: `"Email already exists"` or similar.
 

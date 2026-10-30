@@ -56,7 +56,7 @@
 
 | Step | Detail |
 |------|--------|
-| Credentials | `banti.guleria@idsil.com` / `Test@12345` |
+| Credentials | `<TEST_USER_EMAIL>` / `<TEST_USER_PASSWORD>` |
 | Post-login URL | `/` or `/dashboard` (app home) |
 | Logged-in indicator | `.ant-dropdown-trigger`, `.ant-avatar`, or shopping cart icon in header |
 | Playwright assertion | `await expect(page.locator('.ant-dropdown-trigger').first()).toBeVisible()` |

@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { ProfilePage } from '../pages/ProfilePage';
+import { getRequiredEnv } from '../utils/env';
 
 test.describe('Profile Module Negative Validation Suite', () => {
     let loginPage: LoginPage;
@@ -10,13 +11,16 @@ test.describe('Profile Module Negative Validation Suite', () => {
         loginPage = new LoginPage(page);
         profilePage = new ProfilePage(page);
 
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+        const email = getRequiredEnv('TEST_USER_EMAIL');
+        const password = getRequiredEnv('TEST_USER_PASSWORD');
+        await loginPage.login(email, password);
         await profilePage.navigateToProfile();
     });
 
     test('TC-PROF-NEG-001: Change Password - New password and Confirm password mismatch', async () => {
         await profilePage.goToSection('Change Password');
-        await profilePage.updatePassword('Test@12345', 'NewPass123!', 'DifferentPass123!');
+        const currentPassword = getRequiredEnv('TEST_USER_PASSWORD');
+        await profilePage.updatePassword(currentPassword, 'NewPass123!', 'DifferentPass123!');
         await profilePage.verifyErrorMessage(/match/i);
     });
 

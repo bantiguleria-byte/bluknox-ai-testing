@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { SubscriptionPage } from '../pages/SubscriptionPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
+import { getRequiredEnv } from '../utils/env';
 
 test.describe('Subscription Navigation Regression', () => {
     let subscriptionPage: SubscriptionPage;
@@ -12,10 +13,12 @@ test.describe('Subscription Navigation Regression', () => {
         subscriptionPage = new SubscriptionPage(page);
         checkoutPage = new CheckoutPage(page);
 
-        // Login
+        // Login if not already authenticated
         await page.goto('https://staging.bluknox.com/');
         if (await page.locator('input[type="email"]').isVisible({ timeout: 5000 })) {
-            await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+            const email = getRequiredEnv('TEST_USER_EMAIL');
+            const password = getRequiredEnv('TEST_USER_PASSWORD');
+            await loginPage.login(email, password);
         }
         await subscriptionPage.goTo();
     });

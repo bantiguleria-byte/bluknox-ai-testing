@@ -1,17 +1,20 @@
 import { test as setup, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { ExecutionManager } from '../framework/core/ExecutionManager';
+import { getRequiredEnv } from '../utils/env';
 
 const authFile = 'utils/storageState.json';
 
 setup('authenticate', async ({ page }) => {
   const loginPage = new LoginPage(page);
+  const email = getRequiredEnv('TEST_USER_EMAIL');
+  const password = getRequiredEnv('TEST_USER_PASSWORD');
   
   // Use ExecutionManager to wrap the entire login process with a safety timeout
   await ExecutionManager.runWithTimeout(
     (async () => {
       // Navigate and login
-      await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+      await loginPage.login(email, password);
       
       // Wait for navigation away from login page
       await expect(page).not.toHaveURL(/.*\/login/, { timeout: 30000 });
@@ -27,5 +30,3 @@ setup('authenticate', async ({ page }) => {
     120000 // 2 minute global timeout for the setup
   );
 });
-
-

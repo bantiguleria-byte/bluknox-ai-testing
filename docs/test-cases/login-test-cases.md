@@ -10,14 +10,14 @@
 - **Preconditions:** User is registered and active.
 - **Steps:**
   1. Navigate to `https://staging.bluknox.com/login`
-  2. Enter email: `banti.guleria@idsil.com`
-  3. Enter password: `Test@12345`
+  2. Enter email: `<TEST_USER_EMAIL>`
+  3. Enter password: `<TEST_USER_PASSWORD>`
   4. Click the **Sign in** button
 - **Expected Result:** User is redirected to the dashboard/home page. Header shows avatar/profile icon.
 - **Playwright Locators:**
   ```typescript
-  await page.getByPlaceholder('Email').fill('banti.guleria@idsil.com');
-  await page.getByPlaceholder('Password').fill('Test@12345');
+  await page.getByPlaceholder('Email').fill('<TEST_USER_EMAIL>');
+  await page.getByPlaceholder('Password').fill('<TEST_USER_PASSWORD>');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('.ant-dropdown-trigger').first()).toBeVisible();
   ```
@@ -61,7 +61,7 @@
 - **Priority:** High | **Type:** Negative
 - **Steps:**
   1. Navigate to login page
-  2. Enter valid email: `banti.guleria@idsil.com`
+  2. Enter valid email: `<TEST_USER_EMAIL>`
   3. Enter wrong password: `WrongPass@999`
   4. Click **Sign in**
 - **Expected Result:** Error notification/toast appears: `"Invalid credentials"` or `"Incorrect password"`. User stays on login page.
@@ -107,17 +107,17 @@
 
 ## TC-FP-001: Successful OTP Request with Valid Registered Email
 - **Priority:** High | **Type:** Positive
-- **Preconditions:** Email `banti.guleria@idsil.com` is a registered account.
+- **Preconditions:** Email `<TEST_USER_EMAIL>` is a registered account.
 - **Steps:**
   1. Navigate to login page
   2. Click **Forgot Password?** link
-  3. Enter email: `banti.guleria@idsil.com`
+  3. Enter email: `<TEST_USER_EMAIL>`
   4. Click **Send OTP**
 - **Expected Result:** OTP input fields appear, or success message: `"OTP sent to your email"`. No error shown.
 - **Playwright Locators:**
   ```typescript
   await page.getByText(/forgot.?password/i).click();
-  await page.getByPlaceholder(/email/i).fill('banti.guleria@idsil.com');
+  await page.getByPlaceholder(/email/i).fill('<TEST_USER_EMAIL>');
   await page.getByRole('button', { name: /send otp|reset/i }).click();
   await expect(page.locator('input[inputmode="numeric"]').first()).toBeVisible();
   ```

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { ProfilePage } from '../pages/ProfilePage';
+import { getRequiredEnv } from '../utils/env';
 
 test.describe('Profile Module Regression Suite', () => {
     let loginPage: LoginPage;
@@ -10,8 +11,10 @@ test.describe('Profile Module Regression Suite', () => {
         loginPage = new LoginPage(page);
         profilePage = new ProfilePage(page);
 
-        // 1. Login successfully
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+        // 1. Login successfully with validated environment credentials
+        const email = getRequiredEnv('TEST_USER_EMAIL');
+        const password = getRequiredEnv('TEST_USER_PASSWORD');
+        await loginPage.login(email, password);
         
         // 2. Navigate to Profile via header dropdown
         await profilePage.navigateToProfile();

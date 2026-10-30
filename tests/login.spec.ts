@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
+import { getRequiredEnv } from '../utils/env';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -12,7 +13,9 @@ test.describe('Login Module Regression Suite', () => {
     });
 
     test('TC-LOGIN-001: Successful login with valid credentials', async () => {
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+        const email = getRequiredEnv('TEST_USER_EMAIL');
+        const password = getRequiredEnv('TEST_USER_PASSWORD');
+        await loginPage.login(email, password);
         expect(await loginPage.isLoggedIn()).toBe(true);
     });
 

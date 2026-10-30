@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { SubscriptionPage } from '../pages/SubscriptionPage';
+import { getRequiredEnv } from '../utils/env';
 
 test.describe('Order Summary Regression Suite', () => {
     let loginPage: LoginPage;
@@ -12,8 +13,10 @@ test.describe('Order Summary Regression Suite', () => {
     });
 
     test('TC-REG-ORDER-001: Verify successful login, cart clearing, and logout', async ({ page }) => {
-        // Step 1: Login
-        await loginPage.login('banti.guleria@idsil.com', 'Test@12345');
+        // Step 1: Login with validated environment credentials
+        const email = getRequiredEnv('TEST_USER_EMAIL');
+        const password = getRequiredEnv('TEST_USER_PASSWORD');
+        await loginPage.login(email, password);
         
         // Wait for dashboard/profile icon to confirm login success
         const profileIcon = page.locator('.ant-dropdown-trigger').first();
