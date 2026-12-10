@@ -2,9 +2,28 @@ import { Page, Locator } from '@playwright/test';
 import { BasePage } from '../framework/core/BasePage';
 
 export class FooterPage extends BasePage {
+    readonly footer: Locator;
+    readonly brandLogo: Locator;
+    readonly brandTagline: Locator;
+    readonly quickLinksHeading: Locator;
+    readonly quickLinksAnchors: Locator;
+
+    // Quick Links (scoped strictly inside <footer>)
     readonly chplListingLink: Locator;
     readonly mandatoryDisclosuresLink: Locator;
     readonly exportFormatLink: Locator;
+    readonly privacyPolicyLink: Locator;
+
+    // Privacy Policy 404 diagnostics
+    readonly privacyPolicy404Code: Locator;
+    readonly privacyPolicy404Heading: Locator;
+    readonly privacyPolicy404Message: Locator;
+
+    // Authenticated multi-subscription entry modal
+    readonly primarySubModal: Locator;
+    readonly primarySubGotItButton: Locator;
+
+    // Products Links (kept for backwards compatibility with products.spec.ts)
     readonly classicLink: Locator;
     readonly healthcareLink: Locator;
     readonly enterpriseLink: Locator;
@@ -13,46 +32,96 @@ export class FooterPage extends BasePage {
 
     constructor(page: Page) {
         super(page);
-        this.chplListingLink = page.getByRole('link', { name: /ONC Health IT Certification CHPL Listing/i })
-            .or(page.getByText(/ONC Health IT Certification CHPL Listing/i)).first();
-            
-        this.mandatoryDisclosuresLink = page.getByRole('link', { name: /ONC Health IT Certification Mandatory Disclosures/i })
-            .or(page.getByText(/ONC Health IT Certification Mandatory Disclosures/i)).first();
-            
-        this.exportFormatLink = page.getByRole('link', { name: /Patient Data Export Format/i })
-            .or(page.getByText(/Patient Data Export Format/i)).first();
+        this.footer = page.locator('footer');
+        this.brandLogo = this.footer.getByText('BluKnox®', { exact: false }).first();
+        this.brandTagline = this.footer.getByText('Secured data management & sharing across all devices');
+        this.quickLinksHeading = this.footer.getByRole('heading', { name: 'Quick Links', level: 3 });
+        this.quickLinksAnchors = this.quickLinksHeading.locator('..').locator('ul li a');
 
-        this.classicLink = page.getByRole('link', { name: /BluKnox Classic/i })
-            .or(page.getByText(/BluKnox Classic/i)).first();
+        this.chplListingLink = this.footer.getByRole('link', { name: 'ONC Health IT Certification CHPL Listing' });
+        this.mandatoryDisclosuresLink = this.footer.getByRole('link', { name: 'ONC Health IT Certification Mandatory Disclosures' });
+        this.exportFormatLink = this.footer.getByRole('link', { name: 'Patient Data Export Format' });
+        this.privacyPolicyLink = this.footer.getByRole('link', { name: 'Privacy Policy' });
 
-        this.healthcareLink = page.getByRole('link', { name: /BluKnox Healthcare/i })
-            .or(page.getByText(/BluKnox Healthcare/i)).first();
+        this.privacyPolicy404Code = page.getByText('404', { exact: true });
+        this.privacyPolicy404Heading = page.getByRole('heading', { name: 'No data found', level: 2 });
+        this.privacyPolicy404Message = page.getByText('The file you’re trying to preview isn’t available.');
 
-        this.enterpriseLink = page.getByRole('link', { name: /BluKnox Enterprise/i })
-            .or(page.getByText(/BluKnox Enterprise/i)).first();
+        this.primarySubModal = page.getByRole('dialog', { name: /Primary Subscription Notice/i });
+        this.primarySubGotItButton = this.primarySubModal.getByRole('button', { name: 'Got it' });
 
-        this.apiLink = page.getByRole('link', { name: /BluKnox API/i })
-            .or(page.getByText(/BluKnox API/i)).first();
+        this.classicLink = this.footer.getByRole('link', { name: /BluKnox Classic/i })
+            .or(this.footer.getByText(/BluKnox Classic/i)).first();
 
-        this.groupShareLink = page.getByRole('link', { name: /BluKnox GroupShare/i })
-            .or(page.getByText(/BluKnox GroupShare/i)).first();
+        this.healthcareLink = this.footer.getByRole('link', { name: /BluKnox Healthcare/i })
+            .or(this.footer.getByText(/BluKnox Healthcare/i)).first();
+
+        this.enterpriseLink = this.footer.getByRole('link', { name: /BluKnox Enterprise/i })
+            .or(this.footer.getByText(/BluKnox Enterprise/i)).first();
+
+        this.apiLink = this.footer.getByRole('link', { name: /BluKnox API/i })
+            .or(this.footer.getByText(/BluKnox API/i)).first();
+
+        this.groupShareLink = this.footer.getByRole('link', { name: /BluKnox GroupShare/i })
+            .or(this.footer.getByText(/BluKnox GroupShare/i)).first();
     }
 
     /**
-     * Navigates to the base URL and scrolls to the absolute bottom of the page to reveal the footer.
+     * Dismisses the Primary Subscription Notice dialog when running with an authenticated multi-subscription session.
+     */
+    async dismissPrimarySubscriptionModalIfPresent(timeout = 5000) {
+        const visible = await this.primarySubModal
+            .waitFor({ state: 'visible', timeout })
+            .then(() => true)
+            .catch(() => false);
+        if (visible) {
+            await this.primarySubGotItButton.click();
+            await this.primarySubModal.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => { });
+        }
+    }
+
+    /**
+     * Navigates to /, dismisses any entry notice modal, and scrolls the footer into view.
      */
     async navigateAndScrollToFooter() {
-        await this.page.goto('/', { waitUntil: 'load' });
-        await this.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        await this.page.waitForTimeout(1000); // Allow any lazy-loaded footer components to render
+        await this.navigateUntilReady('/', this.footer, 5, 12000);
+        await this.dismissPrimarySubscriptionModalIfPresent(5000);
+        await this.footer.scrollIntoViewIfNeeded();
+        await this.quickLinksHeading.waitFor({ state: 'visible', timeout: 15000 });
+    }
+
+    private async clickLinkRobustly(linkLocator: Locator) {
+        await this.dismissPrimarySubscriptionModalIfPresent(1000);
+        await linkLocator.waitFor({ state: 'visible', timeout: 15000 });
+        await linkLocator.scrollIntoViewIfNeeded();
+        await linkLocator.click();
     }
 
     /**
-     * Wait for a link to be visible before clicking it. Provides better stability than strict mode exact matching.
+     * Clicks a target="_blank" Quick Link and returns the opened popup Page.
      */
-    private async clickLinkRobustly(linkLocator: Locator) {
+    async openExternalQuickLink(linkLocator: Locator): Promise<Page> {
+        await this.dismissPrimarySubscriptionModalIfPresent(1000);
         await linkLocator.waitFor({ state: 'visible', timeout: 15000 });
-        await linkLocator.click();
+        await linkLocator.scrollIntoViewIfNeeded();
+        const [popup] = await Promise.all([
+            this.page.waitForEvent('popup', { timeout: 20000 }),
+            linkLocator.click(),
+        ]);
+        await popup.waitForLoadState('domcontentloaded', { timeout: 25000 });
+        return popup;
+    }
+
+    async openCHPLListingPopup(): Promise<Page> {
+        return this.openExternalQuickLink(this.chplListingLink);
+    }
+
+    async openMandatoryDisclosuresPopup(): Promise<Page> {
+        return this.openExternalQuickLink(this.mandatoryDisclosuresLink);
+    }
+
+    async openExportFormatPopup(): Promise<Page> {
+        return this.openExternalQuickLink(this.exportFormatLink);
     }
 
     async clickCHPLListing() {
@@ -65,6 +134,10 @@ export class FooterPage extends BasePage {
 
     async clickExportFormat() {
         await this.clickLinkRobustly(this.exportFormatLink);
+    }
+
+    async clickPrivacyPolicy() {
+        await this.clickLinkRobustly(this.privacyPolicyLink);
     }
 
     async clickClassic() {

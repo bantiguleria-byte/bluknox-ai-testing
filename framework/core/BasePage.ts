@@ -8,6 +8,83 @@ export class BasePage {
         this.guard = new AgentGuard();
     }
 
+    async clearBrowserCacheSafely() {
+        try {
+            const cdp = await this.page.context().newCDPSession(this.page);
+            await cdp.send('Network.clearBrowserCache');
+            await cdp.detach();
+        } catch {
+            // Non-Chromium fallback
+        }
+    }
+
+    /**
+     * Navigates to `url` and waits for `readyLocator` to become visible.
+     * Detects transient CloudFront SPA fallback errors (`text/html` returned for `/assets/*.js`)
+     * immediately so retries clear cache and back off instead of timing out on a blank screen.
+     */
+    async navigateUntilReady(
+        url: string,
+        readyLocator: Locator,
+        maxAttempts = 8,
+        attemptTimeoutMs = 15000
+    ) {
+        let lastErrorWasBadMime = false;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            let badModuleMime = false;
+            const onAssetResponse = (resp: { url: () => string; headers: () => Record<string, string> }) => {
+                if (/\/assets\/.*\.js/i.test(resp.url())) {
+                    const ct = resp.headers()['content-type'] || '';
+                    if (ct.includes('text/html')) {
+                        badModuleMime = true;
+                    }
+                }
+            };
+            const onPageError = (err: Error) => {
+                if (/Unexpected token '<'/i.test(err.message)) {
+                    badModuleMime = true;
+                }
+            };
+
+            this.page.on('response', onAssetResponse);
+            this.page.on('pageerror', onPageError);
+
+            try {
+                if (attempt > 0) {
+                    if (lastErrorWasBadMime) {
+                        await this.clearBrowserCacheSafely();
+                    }
+                    const backoffMs = lastErrorWasBadMime
+                        ? Math.min(5000 * attempt, 15000)
+                        : Math.min(2000 * attempt, 6000);
+                    await this.page.waitForTimeout(backoffMs);
+                    const sep = url.includes('?') ? '&' : '?';
+                    await this.navigateTo(`${url}${sep}cb=${Date.now()}`, 'domcontentloaded');
+                } else {
+                    await this.navigateTo(url, 'domcontentloaded');
+                }
+
+                // Wait for readyLocator OR fail fast if a bad JS MIME error occurred
+                const deadline = Date.now() + attemptTimeoutMs;
+                while (Date.now() < deadline) {
+                    if (await readyLocator.isVisible().catch(() => false)) {
+                        return;
+                    }
+                    if (badModuleMime) {
+                        lastErrorWasBadMime = true;
+                        break;
+                    }
+                    await this.page.waitForTimeout(250);
+                }
+            } finally {
+                this.page.off('response', onAssetResponse);
+                this.page.off('pageerror', onPageError);
+            }
+        }
+
+        await readyLocator.waitFor({ state: 'visible', timeout: attemptTimeoutMs });
+    }
+
     async navigateTo(url: string, waitUntil: 'load' | 'domcontentloaded' | 'networkidle' | 'commit' = 'domcontentloaded') {
         try {
             await this.page.goto(url, { waitUntil });
@@ -30,7 +107,7 @@ export class BasePage {
     async click(locator: Locator | string) {
         const loc = typeof locator === 'string' ? this.page.locator(locator) : locator;
         this.guard.reset();
-        
+
         while (true) {
             try {
                 await loc.waitFor({ state: "visible", timeout: 10000 });

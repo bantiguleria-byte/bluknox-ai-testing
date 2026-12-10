@@ -1,5 +1,13 @@
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from '../framework/core/BasePage';
+
+export interface RegisteredUserDetails {
+    firstName: string;
+    lastName: string;
+    email: string;
+    country: string;
+    password: string;
+}
 
 export class SignupPage extends BasePage {
     private readonly firstNameInput: Locator;
@@ -24,7 +32,7 @@ export class SignupPage extends BasePage {
     }
 
     async goTo() {
-        await this.navigateTo('/signup');
+        await this.navigateUntilReady('/signup', this.firstNameInput);
     }
 
     async register(details: {
@@ -38,7 +46,7 @@ export class SignupPage extends BasePage {
         if (details.firstName) await this.type(this.firstNameInput, details.firstName);
         if (details.lastName) await this.type(this.lastNameInput, details.lastName);
         if (details.email) await this.type(this.emailInput, details.email);
-        
+
         if (details.country) {
             await this.countrySelect.click();
             await this.countrySelect.fill(details.country);
@@ -50,7 +58,7 @@ export class SignupPage extends BasePage {
 
         if (details.password) await this.type(this.passwordInput, details.password);
         if (details.confirmPassword) await this.type(this.confirmPasswordInput, details.confirmPassword);
-        
+
         await this.click(this.signupButton);
     }
 
@@ -61,5 +69,30 @@ export class SignupPage extends BasePage {
 
     async isOtpPage(): Promise<boolean> {
         return this.page.url().includes('/otp-verification');
+    }
+
+    /** Registers a fresh disposable user via `/signup` and waits for the authenticated session redirect. */
+    async registerNewUser(overrides: Partial<RegisteredUserDetails> = {}): Promise<RegisteredUserDetails> {
+        const uniqueSuffix = `${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const user: RegisteredUserDetails = {
+            firstName: overrides.firstName ?? 'QA',
+            lastName: overrides.lastName ?? 'ProfileUser',
+            email: overrides.email ?? `qa_profile_${uniqueSuffix}@mailinator.com`,
+            country: overrides.country ?? 'India',
+            password: overrides.password ?? 'Test@1234567',
+        };
+
+        await this.goTo();
+        await this.register({
+            firstName: user.firstName,
+            lastName: user.lastName,
+            email: user.email,
+            country: user.country,
+            password: user.password,
+            confirmPassword: user.password,
+        });
+
+        await expect(this.page).not.toHaveURL(/.*\/signup.*/, { timeout: 30000 });
+        return user;
     }
 }

@@ -17,6 +17,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     navigationTimeout: 60000,
     actionTimeout: 40000,
+    launchOptions: {
+      slowMo: process.env.SLOWMO ? parseInt(process.env.SLOWMO, 10) : 0,
+    },
   },
   projects: [
     {

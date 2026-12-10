@@ -80,3 +80,15 @@
 - **Steps:**
   1. On signup page, click **Sign in** link.
 - **Expected Result:** User is navigated back to the Login page.
+
+---
+
+## TC-SIGNUP-009: End-to-End Navigation from Login Page & User Registration
+- **Priority:** High | **Type:** Positive / E2E
+- **Steps:**
+  1. Navigate to `/login`.
+  2. Click **Create an account** link.
+  3. Verify URL lands on `/signup`.
+  4. Fill valid registration details with unique email.
+  5. Click **Create Account**.
+- **Expected Result:** Account is created successfully and page transitions away from signup.
