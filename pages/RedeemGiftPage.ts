@@ -55,14 +55,15 @@ export class RedeemGiftPage extends BasePage {
 
     /** Signs in if needed, opens `/profile`, dismisses any modal, and clicks the `Redeem Gift` sidebar link. */
     async openViaProfileSidebarWithAuth(email: string, password: string) {
-        const emailField = this.page.getByPlaceholder('Email');
-        const settledTarget = this.profileHeading.or(this.primarySubModal).or(emailField).first();
+        const emailField = this.page.getByPlaceholder('Email', { exact: true });
+        const passwordField = this.page.getByPlaceholder('Password', { exact: true });
+        const settledTarget = this.profileHeading.or(this.primarySubModal).or(passwordField).first();
 
         await this.navigateUntilReady('/profile', settledTarget);
 
-        if (this.page.url().includes('/login') || (await emailField.isVisible().catch(() => false))) {
+        if (this.page.url().includes('/login') || (await passwordField.isVisible().catch(() => false))) {
             await emailField.fill(email);
-            await this.page.getByPlaceholder('Password').fill(password);
+            await passwordField.fill(password);
             await this.page.getByRole('button', { name: 'Sign in' }).click();
             await this.profileHeading
                 .or(this.primarySubModal)
